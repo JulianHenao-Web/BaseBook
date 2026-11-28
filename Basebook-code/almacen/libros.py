@@ -119,3 +119,38 @@ def obtener_libro(isbn):
         return None
 
     return respuesta.data[0]
+
+def buscar_en_catalogo(consulta, limite=10, desplazamiento =0, campo ="titulo"):
+    """Busca libros del catalogo por coincidencia parcial en el titulo."""
+
+    if not isinstance(consulta, str) or not consulta.strip():
+        return []
+
+    if type(limite) is not int or not 1 <=100:
+        raise ValueError("El limite debe estar entre 1 y 100.")
+
+    if type(desplazamiento) is not int or desplazamiento < 0:
+        raise ValueError("El desplazamiento debe ser un entero no negativo.")
+
+    if campo not in ("titulo", "autor"):
+        raise ValueError("El campo de busqueda no es valido.")
+
+    texto = consulta.strip()
+
+    try:
+        respuesta = (
+            cliente_admin()
+            .table("libros")
+            .select("*")
+            .ilike(campo, f"%{texto}%")
+            .order("titulo")
+            .range(desplazamiento, desplazamiento + limite - 1)
+            .execute()
+        )
+
+    except Exception as error:
+        raise ErrorBaseDatos(
+            "No se puede consultar el catalogo."
+        ) from error
+
+    return respuesta.data or []
