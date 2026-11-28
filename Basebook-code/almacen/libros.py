@@ -97,3 +97,25 @@ def agregar_libro(datos, total_ejemplares, actor_id =None):
     registrar_log(actor_id, "agregar_libro",{"isbn":isbn})
 
     return respuesta.data[0]
+
+def obtener_libro(isbn):
+    """Consulta un libro por su ISBN."""
+
+    try:
+        respuesta = (
+            cliente_admin()
+            .table("libros")
+            .select("*")
+            .eq("isbn", isbn)
+            .execute()
+        )
+
+    except Exception as error:
+        raise ErrorBaseDatos(
+            "No se pudo consultar el libro."
+        )from error
+
+    if not  respuesta.data:
+        return None
+
+    return respuesta.data[0]
