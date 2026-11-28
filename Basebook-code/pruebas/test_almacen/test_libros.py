@@ -14,7 +14,18 @@ from almacen.libros import (
     LibroNoEncontrado
 )
 
+
 class TestLibros(unittest.TestCase):
+    @patch("almacen.libros.cliente_admin")
+    @patch("almacen.libros.obtener_libro")
+    def test_descontar_libro_inexistente(self, obtener_mock, cliente_mock):
+        obtener_mock.return_value = None
+
+        cliente = cliente_mock.return_value
+        cliente.rpc.return_value.execute.return_value.data = []
+
+        with self.assertRaises(LibroNoEncontrado):
+            descontar_ejemplar("123")
 
     @patch("almacen.libros.cliente_admin")
     def test_descontar_ejemplar(self, cliente_mock):
@@ -142,7 +153,6 @@ class TestLibros(unittest.TestCase):
         self.assertEqual(resultado["ejemplares_disponibles"], 2)
         log_mock.assert_called_once()
 
-
     @patch("almacen.libros.cliente_admin")
     @patch("almacen.libros.obtener_libro")
     def test_actualizar_ejemplares_invalidos(
@@ -177,7 +187,6 @@ class TestLibros(unittest.TestCase):
         consulta.ilike.assert_called_once_with("titulo", "%Python%")
         orden.range.assert_called_once_with(20, 29)
 
-
     @patch("almacen.libros.cliente_admin")
     def test_buscar_catalogo_autor(self, cliente_mock):
         consulta = cliente_mock.return_value.table.return_value.select.return_value
@@ -186,7 +195,7 @@ class TestLibros(unittest.TestCase):
         resultado = buscar_en_catalogo("Gabriel", campo="autor")
 
         self.assertEqual(resultado, [])
-        consulta.ilike.assert_called_once_with("autor", "%Gabriel%")  
+        consulta.ilike.assert_called_once_with("autor", "%Gabriel%")
 
     @patch("almacen.libros.cliente_admin")
     def test_busqueda_vacia(self, cliente_mock):
@@ -209,9 +218,9 @@ class TestLibros(unittest.TestCase):
         resultado = obtener_libro("9780156012195")
 
         self.assertEqual(resultado, libro)
-        consulta.eq.assert_called_once_with("isbn","9780156012195")
+        consulta.eq.assert_called_once_with("isbn", "9780156012195")
 
-    @patch ("almacen.libros.cliente_admin")
+    @patch("almacen.libros.cliente_admin")
     def test_obtener_libro_inexistente(self, cliente_mock):
 
         consulta = cliente_mock.return_value.table.return_value.select.return_value
@@ -245,7 +254,6 @@ class TestLibros(unittest.TestCase):
 
     @patch("almacen.libros.registrar_log")
     @patch("almacen.libros.cliente_admin")
-    
     def test_libro_duplicado(self, cliente_mock, log_mock):
 
         datos = {
