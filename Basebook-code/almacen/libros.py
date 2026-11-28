@@ -218,3 +218,33 @@ def actualizar_libro(isbn, datos, actor_id =None):
     registrar_log(actor_id, "actualizar_libro", {"isbn": isbn})
 
     return respuesta.data [0]
+
+def cambiar_estado_libro(isbn, estado, actor_id=None):
+    """cambia el estado de un libro del catalogo."""
+
+    if estado not in ("activo", "inactivo"):
+        raise ValueError("El estado del libro no es valido.")
+
+    try:
+        respuesta =(
+            cliente_admin()
+            .table("libros")
+            .update({"estado": estado})
+            .eq("isbn", isbn)
+            .execute()           
+        )
+
+    except Exception as error:
+        raise ErrorBaseDatos(
+            "No se pudo cambiar el estado del libro."
+        )from error
+
+    if not respuesta.data:
+        raise LibroNoEncontrado("El libro no existe.")
+
+    registrar_log(
+        actor_id,
+        "cambiar_estado_libro",
+        {"isbn": isbn, "estado": estado}
+    )
+    return respuesta.data[0]
