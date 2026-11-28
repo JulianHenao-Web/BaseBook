@@ -4,8 +4,42 @@ from postgrest.exceptions import APIError
 
 from almacen.libros import agregar_libro, LibroYaRegistrado
 from almacen.libros import obtener_libro
+from almacen.libros import buscar_en_catalogo
 
 class TestLibros(unittest.TestCase):
+
+    @patch("almacen.libros.cliente_admin")
+    def test_buscar_catalogo_titulo(self, cliente_mock):
+        consulta = cliente_mock.return_value.table.return_value.select.return_value
+        filtro = consulta.ilike.return_value
+        orden = filtro.order.return_value
+        orden.range.return_value.execute.return_value.data = [
+            {"titulo": "Aprendiendo Python"}
+        ]
+
+        resultado = buscar_en_catalogo("Python", 10, 20)
+
+        self.assertEqual(len(resultado), 1)
+        consulta.ilike.assert_called_once_with("titulo", "%Python%")
+        orden.range.assert_called_once_with(20, 29)
+
+
+    @patch("almacen.libros.cliente_admin")
+    def test_buscar_catalogo_autor(self, cliente_mock):
+        consulta = cliente_mock.return_value.table.return_value.select.return_value
+        consulta.ilike.return_value.order.return_value.range.return_value.execute.return_value.data = []
+
+        resultado = buscar_en_catalogo("Gabriel", campo="autor")
+
+        self.assertEqual(resultado, [])
+        consulta.ilike.assert_called_once_with("autor", "%Gabriel%")  
+
+    @patch("almacen.libros.cliente_admin")
+    def test_busqueda_vacia(self, cliente_mock):
+        resultado = buscar_en_catalogo("   ")
+
+        self.assertEqual(resultado, [])
+        cliente_mock.assert_not_called()
 
     @patch("almacen.libros.cliente_admin")
     def test_obtener_libro(self, cliente_mock):
