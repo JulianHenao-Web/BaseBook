@@ -154,3 +154,67 @@ def buscar_en_catalogo(consulta, limite=10, desplazamiento =0, campo ="titulo"):
         ) from error
 
     return respuesta.data or []
+
+def actualizar_libro(isbn, datos, actor_id =None):
+    """Actualiza la informacion de un libro del catalogo."""
+
+    libro = obtener_libro(isbn)
+
+    if libro is None:
+        raise LibroNoEncontrado("El libro no existe.")
+
+    campos_permitidos = (
+        "titulo","autor","anio","portada","tema"
+    )
+
+    cambios = {
+        campo: datos[campo]
+        for campo in campos_permitidos
+        if campo in datos
+    }
+
+    if "total_ejemplares" in datos:
+        nuevo_total = datos ["total_ejemplares"]
+
+        _validar_ejemplares(nuevo_total)
+
+        prestados = (
+            libro["total_ejemplares"]
+            - libro["ejemplares_disponibles"]
+        )
+
+        if nuevo_total < prestados:
+            raise EjemplaresInvalidos(
+                "El total no puede ser menor que los ejemplares prestados."
+            )
+
+        cambios["total_ejemplares"] = nuevo_total
+        cambios["ejemplares_disponibles"] = nuevo_total - prestados
+
+    if not cambios:
+        return libro
+
+    try: 
+        respuesta = (
+            cliente_admin()
+            .table("libros")
+            .update(cambios)
+            .eq("isbn", isbn)
+            .eq("total_ejemplares", libro["total_ejemplares"])
+            .eq("ejemplares_disponibles", libro["ejemplares_disponibles"])
+            .execute()  
+        )
+
+    except Exception as error:
+        raise ErrorBaseDatos(
+            "No se pudo actualizar el libro."
+        )from error 
+
+    if not respuesta.data:
+        raise ErrorBaseDatos(
+            "El libro cambio durante la actualizacion. Intenta nuevamente."
+        )
+
+    registrar_log(actor_id, "actualizar_libro", {"isbn": isbn})
+
+    return respuesta.data [0]
