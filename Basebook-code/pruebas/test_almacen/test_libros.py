@@ -16,6 +16,21 @@ from almacen.libros import (
 
 
 class TestLibros(unittest.TestCase):
+
+    @patch("almacen.libros.cliente_admin")
+    def test_limite_invalido(self, cliente_mock):
+        with self.assertRaises(ValueError):
+            buscar_en_catalogo("Python", limite=101)
+
+        cliente_mock.assert_not_called()
+
+    @patch("almacen.libros.cliente_admin")
+    def test_limite_negativo(self, cliente_mock):
+        with self.assertRaises(ValueError):
+            buscar_en_catalogo("Python", limite=-5)
+
+        cliente_mock.assert_not_called()
+        
     @patch("almacen.libros.cliente_admin")
     @patch("almacen.libros.obtener_libro")
     def test_descontar_libro_inexistente(self, obtener_mock, cliente_mock):

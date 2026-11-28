@@ -1,10 +1,12 @@
 """ Gestion del catalogo de libros BaseBook."""
 
+import logging
 from almacen import api_libros
 from almacen.conexion import cliente_admin
 from almacen.usuarios import registrar_log, ErrorBaseDatos
 from postgrest.exceptions import APIError
 
+logger = logging.getLogger(__name__)
 
 class LibroYaRegistrado(Exception):
     """El libro ya existe en el catalogo."""
@@ -95,6 +97,13 @@ def agregar_libro(datos, total_ejemplares, actor_id=None):
                 "El libro ya está registrado."
             )from error
 
+    except Exception as error:
+        logger.exception("Fallo tecnico al registrar el libro.")
+
+        raise ErrorBaseDatos(
+            "No se pudo registrar el libro."
+        ) from error    
+
         raise ErrorBaseDatos(
             "No se puede registrar el libro."
         )from error
@@ -138,7 +147,7 @@ def buscar_en_catalogo(consulta, limite=10, desplazamiento=0, campo="titulo"):
     if not isinstance(consulta, str) or not consulta.strip():
         return []
 
-    if type(limite) is not int or not 1 <= 100:
+    if type(limite) is not int or not 1 <= limite <= 100:
         raise ValueError("El limite debe estar entre 1 y 100.")
 
     if type(desplazamiento) is not int or desplazamiento < 0:
