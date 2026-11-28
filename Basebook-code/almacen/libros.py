@@ -248,3 +248,57 @@ def cambiar_estado_libro(isbn, estado, actor_id=None):
         {"isbn": isbn, "estado": estado}
     )
     return respuesta.data[0]
+
+def descontar_ejemplar(isbn):
+    """Descuenta un ejemplar disponible del catalogo."""
+
+    try: 
+        respuesta = (
+            cliente_admin()
+            .rpc("descontar_ejemplar", {"p_isbn": isbn})
+            .execute()            
+        )
+
+    except Exception as error:
+        raise ErrorBaseDatos(
+            "No se pudo descontar  el ejemplar."
+        )from error
+
+    if not respuesta.data:
+        libro = obtener_libro(isbn)
+
+        if libro is None:
+            raise LibroNoEncontrado("El libro no existe.")
+
+        raise SinEjemplaresDisponibles(
+            "No hay ejemplares disponibles para prestar."
+        )
+
+    return respuesta.data[0]
+
+def devolver_ejemplar(isbn):
+    """Devuelve un ejemplar al catálogo."""
+
+    try:
+        respuesta = (
+            cliente_admin()
+            .rpc("devolver_ejemplar", {"p_isbn": isbn})
+            .execute()
+        )
+
+    except Exception as error:
+        raise ErrorBaseDatos(
+            "No se pudo devolver el ejemplar."
+        ) from error
+
+    if not respuesta.data:
+        libro = obtener_libro(isbn)
+
+        if libro is None:
+            raise LibroNoEncontrado("El libro no existe.")
+
+        raise EjemplaresInvalidos(
+            "No hay ejemplares pendientes de devolución."
+        )
+
+    return respuesta.data[0]
