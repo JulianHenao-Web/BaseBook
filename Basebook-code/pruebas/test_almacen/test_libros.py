@@ -5,8 +5,63 @@ from postgrest.exceptions import APIError
 from almacen.libros import agregar_libro, LibroYaRegistrado
 from almacen.libros import obtener_libro
 from almacen.libros import buscar_en_catalogo
+from almacen.libros import actualizar_libro, EjemplaresInvalidos
 
 class TestLibros(unittest.TestCase):
+
+    @patch("almacen.libros.registrar_log")
+    @patch("almacen.libros.cliente_admin")
+    @patch("almacen.libros.obtener_libro")
+    def test_actualizar_libro(self, obtener_mock, cliente_mock, log_mock):
+
+        obtener_mock.return_value = {
+            "isbn": "9780156012195",
+            "total_ejemplares": 10,
+            "ejemplares_disponibles": 7
+        }
+
+        tabla = cliente_mock.return_value.table.return_value
+        consulta = tabla.update.return_value
+
+        consulta.eq.return_value.eq.return_value.eq.return_value.execute.return_value.data = [
+            {
+                "total_ejemplares": 5,
+                "ejemplares_disponibles": 2
+            }
+        ]
+
+        resultado = actualizar_libro(
+            "9780156012195",
+            {"total_ejemplares": 5}
+        )
+
+        tabla.update.assert_called_once_with({
+            "total_ejemplares": 5,
+            "ejemplares_disponibles": 2
+        })
+
+        self.assertEqual(resultado["ejemplares_disponibles"], 2)
+        log_mock.assert_called_once()
+
+
+    @patch("almacen.libros.cliente_admin")
+    @patch("almacen.libros.obtener_libro")
+    def test_actualizar_ejemplares_invalidos(
+        self, obtener_mock, cliente_mock
+    ):
+
+        obtener_mock.return_value = {
+            "total_ejemplares": 10,
+            "ejemplares_disponibles": 7
+        }
+
+        with self.assertRaises(EjemplaresInvalidos):
+            actualizar_libro(
+                "9780156012195",
+                {"total_ejemplares": 2}
+            )
+
+        cliente_mock.assert_not_called()
 
     @patch("almacen.libros.cliente_admin")
     def test_buscar_catalogo_titulo(self, cliente_mock):
