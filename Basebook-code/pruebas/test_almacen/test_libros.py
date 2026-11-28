@@ -6,8 +6,44 @@ from almacen.libros import agregar_libro, LibroYaRegistrado
 from almacen.libros import obtener_libro
 from almacen.libros import buscar_en_catalogo
 from almacen.libros import actualizar_libro, EjemplaresInvalidos
+from almacen.libros import cambiar_estado_libro
 
 class TestLibros(unittest.TestCase):
+
+    @patch("almacen.libros.registrar_log")
+    @patch("almacen.libros.cliente_admin")
+    def test_cambiar_estado_libro(self, cliente_mock, log_mock):
+
+        tabla = cliente_mock.return_value.table.return_value
+
+        tabla.update.return_value.eq.return_value.execute.return_value.data = [
+            {
+                "isbn": "9780156012195",
+                "estado": "inactivo"
+            }
+        ]
+
+        resultado = cambiar_estado_libro(
+            "9780156012195", "inactivo"
+        )
+
+        self.assertEqual(resultado["estado"], "inactivo")
+
+        tabla.update.assert_called_once_with({
+            "estado": "inactivo"
+        })
+
+        log_mock.assert_called_once()
+
+    @patch("almacen.libros.cliente_admin")
+    def test_estado_invalido(self, cliente_mock):
+
+        with self.assertRaises(ValueError):
+            cambiar_estado_libro(
+                "9780156012195", "eliminado"
+            )
+
+        cliente_mock.assert_not_called()
 
     @patch("almacen.libros.registrar_log")
     @patch("almacen.libros.cliente_admin")
