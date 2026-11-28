@@ -7,8 +7,71 @@ from almacen.libros import obtener_libro
 from almacen.libros import buscar_en_catalogo
 from almacen.libros import actualizar_libro, EjemplaresInvalidos
 from almacen.libros import cambiar_estado_libro
+from almacen.libros import (
+    descontar_ejemplar,
+    devolver_ejemplar,
+    SinEjemplaresDisponibles,
+    LibroNoEncontrado
+)
 
 class TestLibros(unittest.TestCase):
+
+    @patch("almacen.libros.cliente_admin")
+    def test_descontar_ejemplar(self, cliente_mock):
+        cliente = cliente_mock.return_value
+        cliente.rpc.return_value.execute.return_value.data = [
+            {"ejemplares_disponibles": 0}
+        ]
+
+        resultado = descontar_ejemplar("123")
+
+        self.assertEqual(resultado["ejemplares_disponibles"], 0)
+
+        cliente.rpc.assert_called_once_with(
+            "descontar_ejemplar", {"p_isbn": "123"}
+        )
+
+    @patch("almacen.libros.cliente_admin")
+    @patch("almacen.libros.obtener_libro")
+    def test_sin_ejemplares(self, obtener_mock, cliente_mock):
+        obtener_mock.return_value = {
+            "ejemplares_disponibles": 0
+        }
+
+        cliente = cliente_mock.return_value
+        cliente.rpc.return_value.execute.return_value.data = []
+
+        with self.assertRaises(SinEjemplaresDisponibles):
+            descontar_ejemplar("123")
+
+    @patch("almacen.libros.cliente_admin")
+    def test_devolver_ejemplar(self, cliente_mock):
+        cliente = cliente_mock.return_value
+        cliente.rpc.return_value.execute.return_value.data = [
+            {"ejemplares_disponibles": 1}
+        ]
+
+        resultado = devolver_ejemplar("123")
+
+        self.assertEqual(resultado["ejemplares_disponibles"], 1)
+
+        cliente.rpc.assert_called_once_with(
+            "devolver_ejemplar", {"p_isbn": "123"}
+        )
+
+    @patch("almacen.libros.cliente_admin")
+    @patch("almacen.libros.obtener_libro")
+    def test_devolucion_excesiva(self, obtener_mock, cliente_mock):
+        obtener_mock.return_value = {
+            "total_ejemplares": 1,
+            "ejemplares_disponibles": 1
+        }
+
+        cliente = cliente_mock.return_value
+        cliente.rpc.return_value.execute.return_value.data = []
+
+        with self.assertRaises(EjemplaresInvalidos):
+            devolver_ejemplar("123")
 
     @patch("almacen.libros.registrar_log")
     @patch("almacen.libros.cliente_admin")
