@@ -50,6 +50,13 @@ create table parametros (
     actualizado_por uuid references usuarios(id)
 );
 
+-- Valores iniciales de los parametros del sistema
+insert into parametros (clave, valor)
+values
+    ('dias_prestamo', 7),
+    ('valor_multa_dia', 1000)
+on conflict (clave) do nothing;
+
 
 -- =========================================
 -- TABLA DE PRESTAMOS
