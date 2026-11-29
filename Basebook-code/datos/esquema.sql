@@ -1,4 +1,15 @@
 -- =========================================
+-- DEPENDENCIA PREVIA: TABLA usuarios
+-- =========================================
+-- La tabla public.usuarios fue creada previamente en el proyecto Supabase
+-- por el responsable del modulo de usuarios. No se vuelve a crear aqui.
+-- Sus perfiles se generan mediante un trigger asociado a auth.users: cuando
+-- una persona se registra en Supabase Auth, el trigger crea su perfil y usa
+-- el mismo UUID de auth.users.id como usuarios.id (rol inicial: lector).
+-- Las tablas parametros, prestamos, multas y reservas dependen de usuarios(id).
+-- Por eso, public.usuarios debe existir antes de ejecutar este esquema.
+
+-- =========================================
 -- TABLA DE LIBROS
 -- =========================================
 
@@ -95,3 +106,35 @@ create table multas (
 -- Indice para consultar multas por usuario y estado
 create index idx_multas_usuario_estado
 on multas (usuario_id, estado);
+
+
+-- =========================================
+-- TABLA DE RESERVAS
+-- =========================================
+
+create table reservas (
+    id bigserial primary key,
+    usuario_id uuid not null references usuarios(id),
+    isbn text not null references libros(isbn),
+    estado text not null default 'en_espera'
+        check (
+            estado in (
+                'en_espera',
+                'lista',
+                'cancelada',
+                'atendida'
+            )
+        ),
+    fecha_reserva date not null default current_date,
+    fecha_limite_recogida date not null,
+    constraint fechas_reserva_validas
+        check (fecha_limite_recogida >= fecha_reserva)
+);
+
+-- Indice para consultar reservas por usuario y estado
+create index idx_reservas_usuario_estado
+on reservas (usuario_id, estado);
+
+-- Indice para consultar reservas por libro y estado
+create index idx_reservas_isbn_estado
+on reservas (isbn, estado);

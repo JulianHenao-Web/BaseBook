@@ -1,4 +1,5 @@
 import unittest
+from datetime import date, timedelta
 from unittest.mock import patch
 
 import main
@@ -27,14 +28,20 @@ class PruebasInterfazWeb(unittest.TestCase):
     def test_login_sigue_mostrando_la_interfaz_si_falta_supabase(self):
         token = self._token_csrf("/login")
 
-        respuesta = self.cliente.post(
-            "/login",
-            data={
-                "csrf_token": token,
-                "correo": "lector@example.com",
-                "contrasena": "contrasena-segura",
-            },
-        )
+        with patch(
+            "main._operar_usuarios",
+            side_effect=main.ServicioNoDisponible(
+                "El servicio no esta disponible"
+            ),
+        ):
+            respuesta = self.cliente.post(
+                "/login",
+                data={
+                    "csrf_token": token,
+                    "correo": "lector@example.com",
+                    "contrasena": "contrasena-segura",
+                },
+            )
 
         self.assertEqual(respuesta.status_code, 503)
         self.assertIn(b"El servicio no esta disponible", respuesta.data)
@@ -144,6 +151,148 @@ class PruebasInterfazWeb(unittest.TestCase):
         self.assertEqual(respuesta.status_code, 200)
         self.assertIn(b"Libro de ejemplo", respuesta.data)
         self.assertIn(b"Autora de prueba", respuesta.data)
+
+    def _iniciar_sesion_prueba(self, rol="bibliotecario"):
+        with self.cliente.session_transaction() as sesion:
+            sesion["usuario"] = {
+                "id": "usuario-prueba",
+                "nombre": "Usuario",
+                "apellido": "Prueba",
+                "rol": rol,
+            }
+            sesion["_csrf_token"] = "csrf-prueba"
+        return "csrf-prueba"
+
+    def test_bibliotecario_registra_prestamo_con_reglas_y_parametros(self):
+        token = self._iniciar_sesion_prueba("bibliotecario")
+        lector = {"id": "lector-1", "rol": "lector", "activo": True}
+        libro = {
+            "isbn": "9788478886135",
+            "estado": "activo",
+            "ejemplares_disponibles": 1,
+        }
+
+        with patch("main._operar_servicio") as operar:
+            operar.side_effect = [lector, libro, 0, [], 7, {"id": 15}]
+            respuesta = self.cliente.post(
+                "/prestamos/nuevo",
+                data={
+                    "csrf_token": token,
+                    "usuario_id": "lector-1",
+                    "isbn": "9788478886135",
+                },
+            )
+
+        self.assertEqual(respuesta.status_code, 302)
+        self.assertEqual(
+            operar.call_args.args,
+            ("almacen.prestamos", "crear_prestamo"),
+        )
+        datos = operar.call_args.kwargs
+        self.assertEqual(datos["usuario_id"], "lector-1")
+        self.assertEqual(datos["isbn"], "9788478886135")
+        self.assertEqual(datos["registrado_por"], "usuario-prueba")
+        self.assertEqual(
+            datos["fecha_limite"],
+            date.today() + timedelta(days=7),
+        )
+
+    def test_lector_no_puede_registrar_prestamo(self):
+        token = self._iniciar_sesion_prueba("lector")
+        with patch("main._operar_servicio") as operar:
+            respuesta = self.cliente.post(
+                "/prestamos/nuevo",
+                data={
+                    "csrf_token": token,
+                    "usuario_id": "lector-1",
+                    "isbn": "9788478886135",
+                },
+            )
+
+        self.assertEqual(respuesta.status_code, 302)
+        operar.assert_not_called()
+
+    def test_devolucion_tardia_genera_multa_con_actor(self):
+        token = self._iniciar_sesion_prueba("bibliotecario")
+        prestamo = {
+            "id": 15,
+            "usuario_id": "lector-1",
+            "isbn": "9788478886135",
+            "estado": "activo",
+            "fecha_limite": (date.today() - timedelta(days=2)).isoformat(),
+        }
+
+        with patch("main._operar_servicio") as operar:
+            operar.side_effect = [
+                prestamo,
+                1000,
+                {"estado": "devuelto"},
+                {"id": 4},
+            ]
+            respuesta = self.cliente.post(
+                "/prestamos/15/devolver",
+                data={"csrf_token": token},
+            )
+
+        self.assertEqual(respuesta.status_code, 302)
+        llamada_multa = operar.call_args_list[-1]
+        self.assertEqual(
+            llamada_multa.args,
+            ("almacen.multas", "crear_multa"),
+        )
+        self.assertEqual(llamada_multa.kwargs["dias_retraso"], 2)
+        self.assertEqual(llamada_multa.kwargs["valor_dia"], 1000)
+        self.assertEqual(llamada_multa.kwargs["monto"], 2000)
+        self.assertEqual(llamada_multa.kwargs["actor_id"], "usuario-prueba")
+
+    def test_devolucion_a_tiempo_no_consulta_ni_crea_multa(self):
+        token = self._iniciar_sesion_prueba("bibliotecario")
+        prestamo = {
+            "id": 16,
+            "usuario_id": "lector-1",
+            "isbn": "9788478886135",
+            "estado": "activo",
+            "fecha_limite": (date.today() + timedelta(days=2)).isoformat(),
+        }
+
+        with patch("main._operar_servicio") as operar:
+            operar.side_effect = [prestamo, {"estado": "devuelto"}]
+            respuesta = self.cliente.post(
+                "/prestamos/16/devolver",
+                data={"csrf_token": token},
+            )
+
+        self.assertEqual(respuesta.status_code, 302)
+        nombres = [llamada.args[1] for llamada in operar.call_args_list]
+        self.assertEqual(nombres, ["obtener_prestamo", "marcar_devuelto"])
+
+    def test_bibliotecario_registra_pago_de_multa(self):
+        token = self._iniciar_sesion_prueba("bibliotecario")
+        with patch("main._operar_servicio", return_value={"id": 5}) as operar:
+            respuesta = self.cliente.post(
+                "/multas/5/pagar",
+                data={"csrf_token": token},
+            )
+
+        self.assertEqual(respuesta.status_code, 302)
+        operar.assert_called_once()
+        self.assertEqual(
+            operar.call_args.args,
+            ("almacen.multas", "marcar_pagada"),
+        )
+        self.assertEqual(operar.call_args.kwargs["multa_id"], 5)
+        self.assertEqual(operar.call_args.kwargs["actor_id"], "usuario-prueba")
+
+    def test_lector_no_puede_registrar_pago_de_multa(self):
+        token = self._iniciar_sesion_prueba("lector")
+        with patch("main._operar_servicio") as operar:
+            respuesta = self.cliente.post(
+                "/multas/5/pagar",
+                data={"csrf_token": token},
+            )
+
+        self.assertEqual(respuesta.status_code, 302)
+        operar.assert_not_called()
 
 
 if __name__ == "__main__":
