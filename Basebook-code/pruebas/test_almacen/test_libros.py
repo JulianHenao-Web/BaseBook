@@ -40,7 +40,7 @@ class TestLibros(unittest.TestCase):
             buscar_en_catalogo("Python", limite=-5)
 
         cliente_mock.assert_not_called()
-        
+
     @patch("almacen.libros.cliente_admin")
     @patch("almacen.libros.obtener_libro")
     def test_descontar_libro_inexistente(self, obtener_mock, cliente_mock):
