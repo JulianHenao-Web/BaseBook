@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+
+{% block title %}Multas | BaseBook{% endblock %}
+
+{% block content %}
+<section class="page-section">
+  <div class="section-heading">
+    <div>
+      <p class="eyebrow">BaseBook</p>
+      <h1>{% if es_lector %}Mis multas{% else %}Gestión de multas{% endif %}</h1>
+      <p class="page-copy">
+        {% if es_lector %}
+          Consulta las multas asociadas a tus préstamos.
+        {% else %}
+          Consulta las multas generadas y registra los pagos recibidos.
+        {% endif %}
+      </p>
+    </div>
+  </div>
+
+  <section class="panel debt-panel">
+    <div>
+      <p class="eyebrow">Total pendiente</p>
+      <p class="debt-total">${{ "{:,.0f}".format(total_pendiente).replace(',', '.') }}</p>
+    </div>
+    <span class="result-count">{{ multas|length }} multa(s)</span>
+  </section>
+
+  <section class="panel">
+    <h2>Historial de multas</h2>
+    {% if multas %}
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              {% if es_bibliotecario %}<th>Lector</th>{% endif %}
+              <th>Préstamo</th>
+              <th>Días de retraso</th>
+              <th>Valor por día</th>
+              <th>Monto</th>
+              <th>Generada</th>
+              <th>Estado</th>
+              {% if es_bibliotecario %}<th>Acción</th>{% endif %}
+            </tr>
+          </thead>
+          <tbody>
+            {% for multa in multas %}
+              <tr>
+                {% if es_bibliotecario %}<td>{{ multa.nombre_lector }}</td>{% endif %}
+                <td>#{{ multa.prestamo_id }}</td>
+                <td>{{ multa.dias_retraso }}</td>
+                <td>${{ "{:,.0f}".format(multa.valor_dia).replace(',', '.') }}</td>
+                <td>${{ "{:,.0f}".format(multa.monto).replace(',', '.') }}</td>
+                <td>{{ multa.fecha_generacion }}</td>
+                <td>
+                  {% if multa.estado == 'pagada' %}
+                    <span class="status-tag status-done">Pagada</span>
+                  {% else %}
+                    <span class="status-tag status-warning">Pendiente</span>
+                  {% endif %}
+                </td>
+                {% if es_bibliotecario %}
+                  <td>
+                    {% if multa.estado == 'pendiente' %}
+                      <form action="{{ url_for('pagar_multa', multa_id=multa.id) }}" method="post">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button class="button button-outline button-small" type="submit">Registrar pago</button>
+                      </form>
+                    {% else %}
+                      {{ multa.fecha_pago or '—' }}
+                    {% endif %}
+                  </td>
+                {% endif %}
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="empty-state">
+        <h3>No hay multas registradas</h3>
+        <p>Si una devolución se realiza después de la fecha límite, la multa aparecerá aquí.</p>
+      </div>
+    {% endif %}
+  </section>
+</section>
+{% endblock %}

@@ -65,6 +65,7 @@ def crear_multa(
     dias_retraso: int,
     valor_dia: int,
     monto: int,
+    actor_id: str | None = None,
 ) -> dict[str, Any]:
     """Crea una multa y traduce el índice único a un error funcional."""
     _validar_entero(dias_retraso, "Los días de retraso", 1)
@@ -96,7 +97,7 @@ def crear_multa(
         raise RuntimeError("La base de datos no devolvió la multa insertada.")
     multa = multas[0]
     registrar_log(
-        None,
+        actor_id,
         "multa_creada",
         {
             "multa_id": multa.get("id"),

@@ -16,6 +16,10 @@
     <nav class="site-nav" aria-label="Navegación principal">
       <a href="{{ url_for('inicio') }}">Catálogo</a>
       {% if session.get("usuario") %}
+        {% if session["usuario"]["rol"] in ("lector", "bibliotecario") %}
+          <a href="{{ url_for('prestamos_web') }}">Préstamos</a>
+          <a href="{{ url_for('multas_web') }}">Multas</a>
+        {% endif %}
         <span class="nav-user">Hola, {{ session["usuario"]["nombre"] }}</span>
         <form action="{{ url_for('logout') }}" method="post" class="inline-form">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">

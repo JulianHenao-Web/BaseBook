@@ -11,6 +11,15 @@
     </div>
     <form class="form-card" action="{{ url_for('login') }}" method="post">
       <h2>Iniciar sesión</h2>
+      {% with mensajes = get_flashed_messages(with_categories=true) %}
+  {% if mensajes %}
+    {% for categoria, mensaje in mensajes %}
+      <div class="alert alert-{{ categoria }}">
+        {{ mensaje }}
+      </div>
+    {% endfor %}
+  {% endif %}
+{% endwith %}
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <label for="correo">Correo electrónico</label>
       <input id="correo" name="correo" type="email" autocomplete="email" required>

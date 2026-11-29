@@ -102,17 +102,31 @@
           <p>Consulta metadatos de libros por título, autor o tema.</p>
           <span class="status-label">Disponible</span>
         </article>
-        <article class="feature-card">
+        <article class="feature-card feature-active">
           <span class="feature-icon" aria-hidden="true">↗</span>
-          <h3>Préstamos y reservas</h3>
-          <p>La gestión de préstamos y reservas se conectará cuando sus módulos estén listos.</p>
-          <span class="status-label status-pending">En preparación</span>
+          <h3>Préstamos</h3>
+          <p>Consulta tus préstamos o gestiona los préstamos y devoluciones de la biblioteca.</p>
+          {% if session.get("usuario") and session["usuario"]["rol"] in ("lector", "bibliotecario") %}
+            <a class="text-link" href="{{ url_for('prestamos_web') }}">Ver préstamos</a>
+            <span class="status-label">Disponible</span>
+          {% elif not session.get("usuario") %}
+            <a class="text-link" href="{{ url_for('login') }}">Inicia sesión para consultar</a>
+          {% else %}
+            <span class="status-label status-pending">No disponible para tu rol</span>
+          {% endif %}
         </article>
-        <article class="feature-card">
+        <article class="feature-card feature-active">
           <span class="feature-icon" aria-hidden="true">$</span>
           <h3>Multas</h3>
-          <p>El cálculo y consulta de multas estarán disponibles al implementar ese módulo.</p>
-          <span class="status-label status-pending">En preparación</span>
+          <p>Consulta las multas registradas y, como bibliotecario, registra los pagos recibidos.</p>
+          {% if session.get("usuario") and session["usuario"]["rol"] in ("lector", "bibliotecario") %}
+            <a class="text-link" href="{{ url_for('multas_web') }}">Ver multas</a>
+            <span class="status-label">Disponible</span>
+          {% elif not session.get("usuario") %}
+            <a class="text-link" href="{{ url_for('login') }}">Inicia sesión para consultar</a>
+          {% else %}
+            <span class="status-label status-pending">No disponible para tu rol</span>
+          {% endif %}
         </article>
       </div>
     </section>

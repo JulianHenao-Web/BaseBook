@@ -166,14 +166,14 @@ class PruebasAlmacenMultas(unittest.TestCase):
         ) = _respuesta([multa])
         cliente_admin.return_value = cliente
 
-        resultado = multas.crear_multa(8, "u1", 2, 1000, 2000)
+        resultado = multas.crear_multa(8, "u1", 2, 1000, 2000, "b1")
 
         self.assertEqual(resultado, multa)
         datos = cliente.table.return_value.insert.call_args.args[0]
         self.assertEqual(datos["valor_dia"], 1000)
         self.assertEqual(datos["estado"], "pendiente")
         log.assert_called_once_with(
-            None,
+            "b1",
             "multa_creada",
             {
                 "multa_id": 3,
