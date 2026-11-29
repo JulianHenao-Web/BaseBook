@@ -13,9 +13,19 @@ from almacen.libros import (
     SinEjemplaresDisponibles,
     LibroNoEncontrado
 )
+from almacen.usuarios import ErrorBaseDatos
 
 
 class TestLibros(unittest.TestCase):
+
+    @patch("almacen.libros.cliente_admin")
+    def test_buscar_catalogo_sin_conexion(self, cliente_mock):
+        cliente_mock.side_effect = ConnectionError(
+            "Sin conexion a la base de datos."
+        )
+
+        with self.assertRaises(ErrorBaseDatos):
+            buscar_en_catalogo("Python")
 
     @patch("almacen.libros.cliente_admin")
     def test_limite_invalido(self, cliente_mock):
