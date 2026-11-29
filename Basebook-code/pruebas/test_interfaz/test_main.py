@@ -27,14 +27,20 @@ class PruebasInterfazWeb(unittest.TestCase):
     def test_login_sigue_mostrando_la_interfaz_si_falta_supabase(self):
         token = self._token_csrf("/login")
 
-        respuesta = self.cliente.post(
-            "/login",
-            data={
-                "csrf_token": token,
-                "correo": "lector@example.com",
-                "contrasena": "contrasena-segura",
-            },
-        )
+        with patch(
+            "main._operar_usuarios",
+            side_effect=main.ServicioNoDisponible(
+                "El servicio no esta disponible"
+            ),
+        ):
+            respuesta = self.cliente.post(
+                "/login",
+                data={
+                    "csrf_token": token,
+                    "correo": "lector@example.com",
+                    "contrasena": "contrasena-segura",
+                },
+            )
 
         self.assertEqual(respuesta.status_code, 503)
         self.assertIn(b"El servicio no esta disponible", respuesta.data)
