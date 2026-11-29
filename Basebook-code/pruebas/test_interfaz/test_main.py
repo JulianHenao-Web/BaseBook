@@ -152,7 +152,6 @@ class PruebasInterfazWeb(unittest.TestCase):
         self.assertIn(b"Libro de ejemplo", respuesta.data)
         self.assertIn(b"Autora de prueba", respuesta.data)
 
-
     def _iniciar_sesion_prueba(self, rol="bibliotecario"):
         with self.cliente.session_transaction() as sesion:
             sesion["usuario"] = {
@@ -185,12 +184,18 @@ class PruebasInterfazWeb(unittest.TestCase):
             )
 
         self.assertEqual(respuesta.status_code, 302)
-        self.assertEqual(operar.call_args.args, ("almacen.prestamos", "crear_prestamo"))
+        self.assertEqual(
+            operar.call_args.args,
+            ("almacen.prestamos", "crear_prestamo"),
+        )
         datos = operar.call_args.kwargs
         self.assertEqual(datos["usuario_id"], "lector-1")
         self.assertEqual(datos["isbn"], "9788478886135")
         self.assertEqual(datos["registrado_por"], "usuario-prueba")
-        self.assertEqual(datos["fecha_limite"], date.today() + timedelta(days=7))
+        self.assertEqual(
+            datos["fecha_limite"],
+            date.today() + timedelta(days=7),
+        )
 
     def test_lector_no_puede_registrar_prestamo(self):
         token = self._iniciar_sesion_prueba("lector")
@@ -218,7 +223,12 @@ class PruebasInterfazWeb(unittest.TestCase):
         }
 
         with patch("main._operar_servicio") as operar:
-            operar.side_effect = [prestamo, 1000, {"estado": "devuelto"}, {"id": 4}]
+            operar.side_effect = [
+                prestamo,
+                1000,
+                {"estado": "devuelto"},
+                {"id": 4},
+            ]
             respuesta = self.cliente.post(
                 "/prestamos/15/devolver",
                 data={"csrf_token": token},
@@ -266,7 +276,10 @@ class PruebasInterfazWeb(unittest.TestCase):
 
         self.assertEqual(respuesta.status_code, 302)
         operar.assert_called_once()
-        self.assertEqual(operar.call_args.args, ("almacen.multas", "marcar_pagada"))
+        self.assertEqual(
+            operar.call_args.args,
+            ("almacen.multas", "marcar_pagada"),
+        )
         self.assertEqual(operar.call_args.kwargs["multa_id"], 5)
         self.assertEqual(operar.call_args.kwargs["actor_id"], "usuario-prueba")
 
