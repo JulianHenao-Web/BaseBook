@@ -8,6 +8,7 @@ from postgrest.exceptions import APIError
 
 logger = logging.getLogger(__name__)
 
+
 class LibroYaRegistrado(Exception):
     """El libro ya existe en el catalogo."""
 
@@ -95,17 +96,20 @@ def agregar_libro(datos, total_ejemplares, actor_id=None):
         if error.code == "23505":
             raise LibroYaRegistrado(
                 "El libro ya está registrado."
-            )from error
-        
+            ) from error
+
         logger.exception("Fallo tecnico al registrar el libro.")
 
         raise ErrorBaseDatos(
             "No se pudo registrar el libro."
-        ) from error    
+        ) from error
+
+    except Exception as error:
+        logger.exception("Fallo tecnico al registrar el libro.")
 
         raise ErrorBaseDatos(
-            "No se puede registrar el libro."
-        )from error
+            "No se pudo registrar el libro."
+        ) from error
 
     if not respuesta.data:
         raise ErrorBaseDatos(
@@ -153,7 +157,7 @@ def buscar_en_catalogo(consulta, limite=10, desplazamiento=0, campo="titulo"):
     if type(desplazamiento) is not int or desplazamiento < 0:
         raise ValueError("El desplazamiento debe ser un entero no negativo.")
 
-    if campo not in ("titulo", "autor", "ambos"):
+    if campo not in ("titulo", "autor"):
         raise ValueError("El campo de busqueda no es valido.")
 
     texto = "".join(
