@@ -96,8 +96,7 @@ def agregar_libro(datos, total_ejemplares, actor_id=None):
             raise LibroYaRegistrado(
                 "El libro ya está registrado."
             )from error
-
-    except Exception as error:
+        
         logger.exception("Fallo tecnico al registrar el libro.")
 
         raise ErrorBaseDatos(
@@ -131,6 +130,7 @@ def obtener_libro(isbn):
         )
 
     except Exception as error:
+        logger.exception("Fallo al consultar el libro.")
         raise ErrorBaseDatos(
             "No se pudo consultar el libro."
         )from error
@@ -170,6 +170,7 @@ def buscar_en_catalogo(consulta, limite=10, desplazamiento=0, campo="titulo"):
         )
 
     except Exception as error:
+        logger.exception("Fallo al consultar el catalogo.")
         raise ErrorBaseDatos(
             "No se puede consultar el catalogo."
         ) from error
@@ -228,6 +229,7 @@ def actualizar_libro(isbn, datos, actor_id=None):
         )
 
     except Exception as error:
+        logger.exception("Fallo al actualizar el libro.")
         raise ErrorBaseDatos(
             "No se pudo actualizar el libro."
         )from error
@@ -258,6 +260,7 @@ def cambiar_estado_libro(isbn, estado, actor_id=None):
         )
 
     except Exception as error:
+        logger.exception("Fallo al cambiar el estado.")
         raise ErrorBaseDatos(
             "No se pudo cambiar el estado del libro."
         )from error
@@ -284,6 +287,7 @@ def descontar_ejemplar(isbn):
         )
 
     except Exception as error:
+        logger.exception("Fallo al descontar el ejemplar.")
         raise ErrorBaseDatos(
             "No se pudo descontar  el ejemplar."
         )from error
@@ -312,6 +316,7 @@ def devolver_ejemplar(isbn):
         )
 
     except Exception as error:
+        logger.exception("Fallo al devolver el ejemplar.")
         raise ErrorBaseDatos(
             "No se pudo devolver el ejemplar."
         ) from error
