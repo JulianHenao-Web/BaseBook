@@ -1,0 +1,218 @@
+
+{% extends "base.html" %}
+
+{% block title %}Préstamos | BaseBook{% endblock %}
+
+{% block content %}
+<section class="page-section">
+
+  <!-- Encabezado -->
+  <div class="section-heading">
+    <div>
+      <p class="eyebrow">BaseBook</p>
+
+      <h1>
+        {% if es_lector %}
+          Mis préstamos
+        {% else %}
+          Gestión de préstamos
+        {% endif %}
+      </h1>
+
+      <p class="page-copy">
+        {% if es_lector %}
+          Consulta los libros que tienes prestados y sus fechas de devolución.
+        {% else %}
+          Administra los préstamos y registra las devoluciones de los lectores.
+        {% endif %}
+      </p>
+    </div>
+  </div>
+
+  <!-- Formulario para registrar préstamos -->
+  {% if es_bibliotecario %}
+  <section class="panel">
+    <h2>Registrar nuevo préstamo</h2>
+
+    <p class="page-copy">
+      Selecciona un lector e ingresa el ISBN del libro que deseas prestar.
+    </p>
+
+    {% if lectores %}
+      <form action="{{ url_for('nuevo_prestamo') }}" method="POST">
+
+        <input
+          type="hidden"
+          name="csrf_token"
+          value="{{ csrf_token() }}"
+        >
+
+        <div>
+          <label for="usuario_id">Seleccionar lector</label>
+
+          <select name="usuario_id" id="usuario_id" required>
+            <option value="">Selecciona un lector</option>
+
+            {% for lector in lectores %}
+              <option value="{{ lector.id }}">
+                {{ lector.nombre }} {{ lector.apellido or '' }}
+              </option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div>
+          <label for="isbn">ISBN del libro</label>
+
+          <input
+            type="text"
+            name="isbn"
+            id="isbn"
+            placeholder="Ingresa el ISBN del libro"
+            required
+          >
+        </div>
+
+        <button class="button button-primary" type="submit">
+          Registrar préstamo
+        </button>
+
+      </form>
+    {% else %}
+      <div class="empty-state">
+        <p>No hay lectores activos disponibles para registrar préstamos.</p>
+      </div>
+    {% endif %}
+  </section>
+  {% endif %}
+
+  <!-- Listado de préstamos -->
+  <section class="panel">
+    <div class="section-heading">
+      <div>
+        <h2>Historial de préstamos</h2>
+      </div>
+
+      <span class="result-count">
+        {{ prestamos|length }} préstamo(s)
+      </span>
+    </div>
+
+    {% if prestamos %}
+
+      <div class="table-wrap">
+        <table class="data-table">
+
+          <thead>
+            <tr>
+              <th>ID</th>
+
+              {% if es_bibliotecario %}
+                <th>Lector</th>
+              {% endif %}
+
+              <th>Libro</th>
+              <th>ISBN</th>
+              <th>Fecha del préstamo</th>
+              <th>Fecha límite</th>
+              <th>Estado</th>
+
+              {% if es_bibliotecario %}
+                <th>Acciones</th>
+              {% endif %}
+            </tr>
+          </thead>
+
+          <tbody>
+            {% for prestamo in prestamos %}
+              <tr>
+
+                <td>#{{ prestamo.id }}</td>
+
+                {% if es_bibliotecario %}
+                  <td>{{ prestamo.nombre_lector }}</td>
+                {% endif %}
+
+                <td>{{ prestamo.titulo_libro }}</td>
+
+                <td>{{ prestamo.isbn }}</td>
+
+                <td>{{ prestamo.fecha_prestamo }}</td>
+
+                <td>{{ prestamo.fecha_limite }}</td>
+
+                <td>
+                  {% if prestamo.vencido %}
+                    <span class="status-tag status-warning">
+                      Vencido
+                    </span>
+
+                  {% elif prestamo.estado == 'activo' %}
+                    <span class="status-tag">
+                      Activo
+                    </span>
+
+                  {% elif prestamo.estado == 'devuelto' %}
+                    <span class="status-tag status-done">
+                      Devuelto
+                    </span>
+
+                  {% else %}
+                    <span class="status-tag">
+                      {{ prestamo.estado|replace('_', ' ')|title }}
+                    </span>
+                  {% endif %}
+                </td>
+
+                {% if es_bibliotecario %}
+                  <td>
+                    {% if prestamo.estado == 'activo' %}
+                      <form
+                        action="{{ url_for('devolver_prestamo', prestamo_id=prestamo.id) }}"
+                        method="POST"
+                      >
+                        <input
+                          type="hidden"
+                          name="csrf_token"
+                          value="{{ csrf_token() }}"
+                        >
+
+                        <button
+                          class="button button-outline button-small"
+                          type="submit"
+                        >
+                          Registrar devolución
+                        </button>
+                      </form>
+                    {% else %}
+                      <span>Sin acciones</span>
+                    {% endif %}
+                  </td>
+                {% endif %}
+
+              </tr>
+            {% endfor %}
+          </tbody>
+
+        </table>
+      </div>
+
+    {% else %}
+
+      <div class="empty-state">
+        <h3>No hay préstamos registrados</h3>
+
+        <p>
+          {% if es_lector %}
+            Cuando tengas un libro prestado, aparecerá aquí.
+          {% else %}
+            Cuando registres un préstamo, aparecerá en este historial.
+          {% endif %}
+        </p>
+      </div>
+
+    {% endif %}
+  </section>
+
+</section>
+{% endblock %}
