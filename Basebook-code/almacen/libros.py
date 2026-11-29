@@ -138,7 +138,7 @@ def buscar_en_catalogo(consulta, limite=10, desplazamiento=0, campo="titulo"):
     if not isinstance(consulta, str) or not consulta.strip():
         return []
 
-    if type(limite) is not int or not 1 <= 100:
+    if type(limite) is not int or not 1 <= limite <= 100:
         raise ValueError("El limite debe estar entre 1 y 100.")
 
     if type(desplazamiento) is not int or desplazamiento < 0:

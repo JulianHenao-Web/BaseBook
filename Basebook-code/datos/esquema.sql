@@ -95,3 +95,35 @@ create table multas (
 -- Indice para consultar multas por usuario y estado
 create index idx_multas_usuario_estado
 on multas (usuario_id, estado);
+
+
+-- =========================================
+-- TABLA DE RESERVAS
+-- =========================================
+
+create table reservas (
+    id bigserial primary key,
+    usuario_id uuid not null references usuarios(id),
+    isbn text not null references libros(isbn),
+    estado text not null default 'en_espera'
+        check (
+            estado in (
+                'en_espera',
+                'lista',
+                'cancelada',
+                'atendida'
+            )
+        ),
+    fecha_reserva date not null default current_date,
+    fecha_limite_recogida date not null,
+    constraint fechas_reserva_validas
+        check (fecha_limite_recogida >= fecha_reserva)
+);
+
+-- Indice para consultar reservas por usuario y estado
+create index idx_reservas_usuario_estado
+on reservas (usuario_id, estado);
+
+-- Indice para consultar reservas por libro y estado
+create index idx_reservas_isbn_estado
+on reservas (isbn, estado);
