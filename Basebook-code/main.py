@@ -148,6 +148,97 @@ def inicio():
     return render_template("index.html", consulta=consulta, libros=libros)
 
 
+@app.post("/catalogo/agregar")
+def agregar_libro_web():
+    """Registra en el catálogo local un libro encontrado en Open Library."""
+    usuario = session.get("usuario")
+
+    if not usuario:
+        return redirect(url_for("login"))
+
+    rol = usuario.get("rol", "")
+
+    if not tiene_permiso(rol, "catalogo.gestionar"):
+        flash("No tienes permiso para agregar libros al catálogo.", "error")
+        return redirect(url_for("inicio"))
+
+    consulta = request.form.get("consulta", "").strip()
+    isbn = request.form.get("isbn", "").strip()
+    titulo = request.form.get("titulo", "").strip()
+    autor = request.form.get("autor", "").strip() or None
+    portada = request.form.get("portada", "").strip() or None
+    anio_texto = request.form.get("anio", "").strip()
+
+    try:
+        total_ejemplares = int(request.form.get("total_ejemplares", ""))
+    except ValueError:
+        flash("La cantidad de ejemplares debe ser un número entero.", "error")
+        return redirect(url_for("inicio", q=consulta))
+
+    if not isbn.isdigit() or len(isbn) != 13:
+        flash("El libro necesita un ISBN válido de 13 dígitos.", "error")
+        return redirect(url_for("inicio", q=consulta))
+
+    if not titulo:
+        flash("El libro debe tener un título.", "error")
+        return redirect(url_for("inicio", q=consulta))
+
+    if total_ejemplares < 1:
+        flash("Debes registrar al menos un ejemplar.", "error")
+        return redirect(url_for("inicio", q=consulta))
+
+    try:
+        anio = int(anio_texto) if anio_texto else None
+    except ValueError:
+        flash("El año de publicación no es válido.", "error")
+        return redirect(url_for("inicio", q=consulta))
+
+    try:
+        servicio_libros = _cargar_servicio(
+            "almacen.libros",
+            (
+                "agregar_libro",
+                "LibroYaRegistrado",
+                "EjemplaresInvalidos",
+                "ErrorBaseDatos",
+            ),
+        )
+    except ServicioNoDisponible as error:
+        flash(str(error), "error")
+        return redirect(url_for("inicio", q=consulta))
+
+    datos = {
+        "isbn": isbn,
+        "titulo": titulo,
+        "autor": autor,
+        "anio": anio,
+        "portada": portada,
+        "tema": None,
+    }
+
+    try:
+        servicio_libros.agregar_libro(
+            datos,
+            total_ejemplares,
+            actor_id=usuario["id"],
+        )
+    except servicio_libros.LibroYaRegistrado:
+        flash("Este libro ya está registrado en el catálogo.", "error")
+        return redirect(url_for("inicio", q=consulta))
+    except servicio_libros.EjemplaresInvalidos as error:
+        flash(str(error), "error")
+        return redirect(url_for("inicio", q=consulta))
+    except servicio_libros.ErrorBaseDatos as error:
+        flash(str(error), "error")
+        return redirect(url_for("inicio", q=consulta))
+    except ValueError as error:
+        flash(str(error), "error")
+        return redirect(url_for("inicio", q=consulta))
+
+    flash("Libro agregado correctamente al catálogo.", "success")
+    return redirect(url_for("inicio", q=consulta))
+
+
 @app.route("/login", methods=["GET", "POST"])
 def login():
     if request.method == "GET":
