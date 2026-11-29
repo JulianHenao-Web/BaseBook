@@ -153,10 +153,16 @@ def buscar_en_catalogo(consulta, limite=10, desplazamiento=0, campo="titulo"):
     if type(desplazamiento) is not int or desplazamiento < 0:
         raise ValueError("El desplazamiento debe ser un entero no negativo.")
 
-    if campo not in ("titulo", "autor"):
+    if campo not in ("titulo", "autor", "ambos"):
         raise ValueError("El campo de busqueda no es valido.")
 
-    texto = consulta.strip()
+    texto = "".join(
+        c for c in consulta
+        if c.isalnum() or c.isspace()
+    ).strip()
+
+    if not texto:
+        return []
 
     try:
         respuesta = (
