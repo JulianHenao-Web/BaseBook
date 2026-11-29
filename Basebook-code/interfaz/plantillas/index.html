@@ -43,15 +43,33 @@
               </div>
               <div class="book-details">
                 <h3>{{ libro.titulo }}</h3>
-                <p class="book-authors">{{ libro.autores|join(", ") or "Autor no disponible" }}</p>
+                <p class="book-authors">{{ libro.autores[:2]|join(", ") or "Autor no disponible" }}{% if libro.autores|length > 2 %} y otros{% endif %}</p>
                 <dl class="book-metadata">
                   <div>
                     <dt>Primera publicación</dt>
                     <dd>{{ libro.anio_primera_publicacion if libro.anio_primera_publicacion is not none else "—" }}</dd>
                   </div>
-                  <div><dt>Editorial</dt><dd>{{ libro.editoriales|join(", ") or "—" }}</dd></div>
+                  <div>
+                    <dt>Editorial</dt>
+                    <dd>
+                      {% if libro.editoriales %}
+                        {{ libro.editoriales[:3]|join(", ") }}{% if libro.editoriales|length > 3 %} y {{ libro.editoriales|length - 3 }} más{% endif %}
+                      {% else %}
+                        —
+                      {% endif %}
+                    </dd>
+                  </div>
                   <div><dt>ISBN</dt><dd>{{ libro.isbn[:2]|join(", ") or "—" }}</dd></div>
-                  <div><dt>Idiomas</dt><dd>{{ libro.idiomas|join(", ") or "—" }}</dd></div>
+                  <div>
+                    <dt>Idiomas</dt>
+                    <dd>
+                      {% if libro.idiomas %}
+                        {{ libro.idiomas[:5]|join(", ") }}{% if libro.idiomas|length > 5 %} y {{ libro.idiomas|length - 5 }} más{% endif %}
+                      {% else %}
+                        —
+                      {% endif %}
+                    </dd>
+                  </div>
                 </dl>
                 {% if libro.url_openlibrary %}
                   <a class="text-link" href="{{ libro.url_openlibrary }}" target="_blank" rel="noopener noreferrer">

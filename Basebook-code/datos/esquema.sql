@@ -1,4 +1,15 @@
 -- =========================================
+-- DEPENDENCIA PREVIA: TABLA usuarios
+-- =========================================
+-- La tabla public.usuarios fue creada previamente en el proyecto Supabase
+-- por el responsable del modulo de usuarios. No se vuelve a crear aqui.
+-- Sus perfiles se generan mediante un trigger asociado a auth.users: cuando
+-- una persona se registra en Supabase Auth, el trigger crea su perfil y usa
+-- el mismo UUID de auth.users.id como usuarios.id (rol inicial: lector).
+-- Las tablas parametros, prestamos, multas y reservas dependen de usuarios(id).
+-- Por eso, public.usuarios debe existir antes de ejecutar este esquema.
+
+-- =========================================
 -- TABLA DE LIBROS
 -- =========================================
 
