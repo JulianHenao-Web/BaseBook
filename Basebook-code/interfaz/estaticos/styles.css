@@ -287,3 +287,213 @@ h1, h2, h3, p { margin-top: 0; }
   .form-row { grid-template-columns: 1fr; gap: 0; }
   .site-footer { flex-direction: column; }
 }
+/* ========================================
+   PÁGINA DE PRÉSTAMOS
+======================================== */
+
+.page-section {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 54px 24px 80px;
+}
+
+.page-section > .section-heading {
+  align-items: flex-start;
+  margin-bottom: 30px;
+}
+
+.page-section > .section-heading h1 {
+  margin-bottom: 10px;
+  font-size: clamp(2rem, 4vw, 2.8rem);
+  letter-spacing: -.045em;
+}
+
+.page-copy {
+  color: var(--muted);
+  line-height: 1.6;
+  margin-bottom: 0;
+}
+
+/* Paneles */
+
+.panel {
+  margin-bottom: 24px;
+  padding: clamp(20px, 3vw, 30px);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 15px;
+  box-shadow: 0 8px 25px rgba(32, 57, 42, .04);
+}
+
+.panel > h2 {
+  margin-bottom: 8px;
+  font-size: 1.35rem;
+}
+
+.panel > .page-copy {
+  margin-bottom: 22px;
+}
+
+.panel .section-heading {
+  align-items: center;
+  margin-bottom: 18px;
+}
+
+/* Formulario de registro */
+
+.panel > form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: end;
+  gap: 18px;
+}
+
+.panel > form > div {
+  min-width: 0;
+}
+
+.panel > form label {
+  display: block;
+  margin-bottom: 7px;
+  font-size: .88rem;
+  font-weight: 650;
+}
+
+.panel > form input:not([type="hidden"]),
+.panel > form select {
+  width: 100%;
+  min-height: 46px;
+  padding: 10px 12px;
+  color: var(--ink);
+  background: white;
+  border: 1px solid #d5ddd6;
+  border-radius: 8px;
+  font: inherit;
+}
+
+.panel > form input:focus,
+.panel > form select:focus {
+  outline: 2px solid rgba(38, 100, 71, .2);
+  border-color: var(--green);
+}
+
+.panel > form > button {
+  grid-column: 1 / -1;
+  justify-self: start;
+}
+
+/* Tabla de préstamos */
+
+.table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+
+.data-table {
+  width: 100%;
+  min-width: 850px;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: .88rem;
+}
+
+.data-table th,
+.data-table td {
+  padding: 14px 13px;
+  border-bottom: 1px solid var(--line);
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
+.data-table th {
+  color: var(--muted);
+  background: #f3f6f1;
+  font-size: .75rem;
+  font-weight: 750;
+  letter-spacing: .045em;
+  text-transform: uppercase;
+}
+
+.data-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.data-table tbody tr:hover {
+  background: #fbfcfa;
+}
+
+.data-table td form {
+  margin: 0;
+}
+
+.data-table .button {
+  white-space: nowrap;
+}
+
+/* Estados de los préstamos */
+
+.status-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 10px;
+  color: var(--green-dark);
+  background: var(--green-pale);
+  border-radius: 20px;
+  font-size: .76rem;
+  font-weight: 750;
+  white-space: nowrap;
+}
+
+.status-warning {
+  color: #805d18;
+  background: #fbf1d8;
+}
+
+.status-done {
+  color: #37624a;
+  background: #e4f1e7;
+}
+
+/* Adaptación a pantallas pequeñas */
+
+@media (max-width: 760px) {
+  .page-section {
+    padding: 42px 18px 60px;
+  }
+
+  .panel > form {
+    grid-template-columns: 1fr;
+  }
+
+  .panel > form > button {
+    grid-column: auto;
+    width: 100%;
+  }
+
+  .data-table {
+    min-width: 780px;
+  }
+}
+
+@media (max-width: 480px) {
+  .page-section {
+    padding-right: 14px;
+    padding-left: 14px;
+  }
+
+  .panel {
+    padding: 17px;
+  }
+
+  .page-section > .section-heading {
+    display: block;
+  }
+
+  .panel .section-heading {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 10px;
+  }
+}

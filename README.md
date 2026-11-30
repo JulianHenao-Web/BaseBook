@@ -8,7 +8,7 @@ Aplicación web para gestionar el préstamo y la devolución de libros en una bi
 
 ## Estado del proyecto
 
-**Primera entrega: análisis, modelado y organización del proyecto.** El núcleo ya contiene reglas puras para catálogo, préstamos, reservas, multas, usuarios, autenticación y permisos, con pruebas unitarias sin base de datos. La integración completa de préstamos, reservas y multas con almacenamiento y rutas sigue pendiente.
+**FINAL proyecto llegando a la fase de produccion y puliendo detalles menores antes de concluir.
 
 ## Problema que resuelve
 
